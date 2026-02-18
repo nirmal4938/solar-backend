@@ -1,0 +1,12 @@
+export const INVERTER_STATUS = {
+  ON: "ON",
+  OFF: "OFF",
+  FAULT: "FAULT"
+};
+
+export const ALERT_TYPES = {
+  LOW_GENERATION: "LOW_GENERATION",
+  INVERTER_DOWN: "INVERTER_DOWN"
+};
+
+export const TIME_INTERVAL_MIN = 15;

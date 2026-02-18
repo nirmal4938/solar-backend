@@ -1,0 +1,27 @@
+{
+  "name": "solar-scada-backend",
+  "version": "1.0.0",
+  "description": "SCADA-lite backend for solar monitoring SaaS",
+  "type": "module",
+
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "nodemon src/index.js",
+    "seed": "node src/scripts/seedPlants.js",
+    "demo": "node src/scripts/generateDemoData.js",
+    "migrate": "node src/scripts/migrate.js"
+  },
+
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^17.3.1",
+    "express": "^5.2.1",
+    "mongoose": "^9.2.1",
+    "node-cron": "^4.2.1",
+    "morgan": "^1.10.0"
+  },
+
+  "devDependencies": {
+    "nodemon": "^3.1.0"
+  }
+}
