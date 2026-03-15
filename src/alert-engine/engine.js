@@ -1,55 +1,44 @@
-// src/alert-engine/engine.js
+// src/alert-engine/processTelemetry.js
 
-import { rules } from "./ruleRegistry.js";
-import { getContext, setContext } from "./contextStore.js";
-import { transitionState } from "./stateMachine.js";
-import { alertService } from "../services/alertService.js";
+import AlertRule from "../models/AlertRule.js";
+import Alert from "../models/Alert.js";
 
-export const processTelemetry = async (telemetry) => {
+export async function processTelemetry(telemetry) {
+  if (!telemetry?.plant_id) return;
+
+  const rules = await AlertRule.find({
+    is_active: true,
+    $or: [
+      { plant_id: telemetry.plant_id },
+      { plant_id: null }
+    ]
+  }).lean();
+
   for (const rule of rules) {
-    const context = getContext(
-      telemetry.inverter_id,
-      rule.id
+    if (!rule.condition_expression) continue;
+
+    const triggered = evaluateCondition(
+      rule.condition_expression,
+      telemetry
     );
 
-    const conditionMet = rule.evaluate(
-      telemetry,
-      context
-    );
-
-    const action = transitionState(
-      context,
-      conditionMet,
-      rule.config
-    );
-
-    if (action === "TRIGGER") {
-      await alertService.raiseAlert({
-        plant_id: telemetry.plant_id,
-        inverter_id: telemetry.inverter_id,
-        alert_type: rule.id,
-        severity: context.currentSeverity,
-        message: `${rule.id} triggered`
-      });
+    if (triggered) {
+      await raiseAlert(rule, telemetry);
+    } else {
+      await resolveAlert(rule, telemetry);
     }
-
-    if (action === "ESCALATE") {
-      await alertService.raiseAlert({
-        plant_id: telemetry.plant_id,
-        inverter_id: telemetry.inverter_id,
-        alert_type: rule.id,
-        severity: "HIGH",
-        message: `${rule.id} escalated`
-      });
-    }
-
-    if (action === "RESOLVE") {
-      await alertService.resolveActiveAlert(
-        telemetry.inverter_id,
-        rule.id
-      );
-    }
-
-    setContext(telemetry.inverter_id, rule.id, context);
   }
-};
+}
+
+function evaluateCondition(expression, data) {
+  try {
+    const func = new Function(
+      ...Object.keys(data),
+      `return ${expression}`
+    );
+    return func(...Object.values(data));
+  } catch (err) {
+    console.error("Rule evaluation error:", err.message);
+    return false;
+  }
+}

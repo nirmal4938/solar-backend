@@ -1,44 +1,41 @@
-// src/simulators/solarGenerator.js
-
-export const generateSolarPower = (
+export const generateSolarPower = ({
   inverterCapacityKw,
+  solarIrradiance,
+  cloudCover,
+  temperature,
+  systemEfficiency = 0.9,
   timestamp
-) => {
-  const date = new Date(timestamp);
-  const hour =
-    date.getHours() + date.getMinutes() / 60;
+}) => {
 
-  // 🌙 Night
-  if (hour < 6 || hour > 18) return 0;
+  if (!inverterCapacityKw || inverterCapacityKw <= 0)
+    return 0;
 
-  // 🌞 Gaussian irradiance
-  const peakHour = 12.5;
-  const sigma = 3;
+  if (!solarIrradiance || solarIrradiance <= 0)
+    return 0;
 
-  const irradiance = Math.exp(
-    -0.5 * Math.pow((hour - peakHour) / sigma, 2)
-  );
+  cloudCover = Math.min(Math.max(cloudCover ?? 0, 0), 100);
+  temperature = temperature ?? 25;
 
-  // ☁️ Cloud shading
-  const cloudChance = Math.random();
-  let cloudFactor = 1;
+  const irradianceFactor = solarIrradiance / 1000;
 
-  if (cloudChance < 0.1) cloudFactor = 0.3;
-  else if (cloudChance < 0.25) cloudFactor = 0.6;
+  const cloudFactor = 1 - cloudCover / 100;
+
+  const tempCoefficient = -0.004;
+  const tempDifference = temperature - 25;
+  const temperatureFactor =
+    Math.max(1 + tempCoefficient * tempDifference, 0);
 
   const rawPower =
     inverterCapacityKw *
-    irradiance *
-    cloudFactor;
+    irradianceFactor *
+    cloudFactor *
+    temperatureFactor *
+    systemEfficiency;
 
   const clippedPower = Math.min(
     rawPower,
     inverterCapacityKw
   );
 
-  const noise = 1 - Math.random() * 0.05;
-
-  return Number(
-    (clippedPower * noise).toFixed(2)
-  );
+  return Number(clippedPower.toFixed(2));
 };

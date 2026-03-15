@@ -3,7 +3,6 @@
   "version": "1.0.0",
   "description": "SCADA-lite backend for solar monitoring SaaS",
   "type": "module",
-
   "scripts": {
     "start": "node src/index.js",
     "dev": "nodemon src/index.js",
@@ -11,16 +10,20 @@
     "demo": "node src/scripts/generateDemoData.js",
     "migrate": "node src/scripts/migrate.js"
   },
-
   "dependencies": {
+    "@faker-js/faker": "^10.3.0",
+    "axios": "^1.13.5",
+    "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
+    "dayjs": "^1.11.19",
     "dotenv": "^17.3.1",
     "express": "^5.2.1",
+    "jsonwebtoken": "^9.0.3",
+    "luxon": "^3.7.2",
     "mongoose": "^9.2.1",
-    "node-cron": "^4.2.1",
-    "morgan": "^1.10.0"
+    "morgan": "^1.10.0",
+    "node-cron": "^4.2.1"
   },
-
   "devDependencies": {
     "nodemon": "^3.1.0"
   }

@@ -1,17 +1,36 @@
 import { generationService } from "../services/generationService.js";
-
 export const generationController = {
-  async getDayData(req, res) {
-    const { plant_id, date } = req.query;
+async getDayData(req, res) {
+  try {
+    const { plant_id, date, tz } = req.query;
 
-    const logs = await generationService.getDayLogs(plant_id, date);
+    if (!plant_id || !date || !tz) {
+      return res.status(400).json({
+        success: false,
+        message: "Missing required query params"
+      });
+    }
+
+    const result =
+      await generationService.getDayDataWithKpi(
+        plant_id,
+        date,
+        tz
+      );
 
     res.json({
       success: true,
-      data: logs
+      data: result
     });
-  },
 
+  } catch (err) {
+    console.error("Generation API error:", err);
+    res.status(500).json({
+      success: false,
+      message: err.message
+    });
+  }
+},
   async ingest(req, res) {
     await generationService.logGeneration(req.body);
     res.status(201).json({ success: true });

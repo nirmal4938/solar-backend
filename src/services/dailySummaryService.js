@@ -1,13 +1,13 @@
 // src/services/dailySummaryService.js
-import { generationRepo } from "../repositories/generationRepo.js";
-import { dailySummaryRepo } from "../repositories/dailySummaryRepo.js";
+import { GenerationRepository } from "../repositories/generationRepo.js";
+import { DailySummaryRepository } from "../repositories/dailySummaryRepo.js";
 
 export const dailySummaryService = {
   async generateForDay(plantId, date) {
     const start = new Date(`${date}T00:00:00`);
     const end = new Date(`${date}T23:59:59`);
 
-    const logs = await generationRepo.findForAggregation(
+    const logs = await GenerationRepository.findForAggregation(
       plantId,
       start,
       end
@@ -28,6 +28,6 @@ export const dailySummaryService = {
       availability_pct: 100
     };
 
-    return dailySummaryRepo.upsert(summary);
+    return DailySummaryRepository.upsert(summary);
   }
 };

@@ -1,12 +1,16 @@
 import dotenv from "dotenv";
 import cron from "node-cron";
 import app from "./app.js";
-import {connectDB} from "./config/db.js";
+import { connectDB } from "./config/db.js";
 
 import { realtimeGeneratorJob } from "./jobs/realtimeGenerator.job.js";
-import { dailySummaryJob } from "./jobs/dailySummary.job.js";
 import { alertMonitorJob } from "./jobs/alertMonitor.job.js";
+import { dailySummaryJob } from "./jobs/dailySummary.job.js";
+
+import { runRealtimeIntelligence, runDailyIntelligence } from "./jobs/index.js";
+
 import { logger } from "./utils/logger.js";
+import { runForecastSeeding } from "./jobs/forecastSeeding.job.js";
 
 dotenv.config();
 
@@ -16,37 +20,66 @@ const startServer = async () => {
   await connectDB();
 
   app.listen(PORT, () => {
-    logger.info(`Server running on port ${PORT}`);
+    logger.info(`🚀 Server running on port ${PORT}`);
   });
 
-  // 🔄 Every 15 minutes
-  cron.schedule("*/15 * * * *", async () => {
-    await realtimeGeneratorJob();
-    await alertMonitorJob();
-  });
+  /* =========================
+     REALTIME PIPELINE
+     Every 2 Minutes
+  ========================== */
+  cron.schedule(
+    "*/20 * * * *",
+    async () => {
+      console.log("⏱ Realtime Cron:", new Date().toISOString());
 
-  // 🌙 Midnight daily
-cron.schedule("32 2 * * *", async () => {
-  try {
-    // Compute yesterday's date
-    const yesterday = new Date();
-    yesterday.setDate(yesterday.getDate() - 1);
+      try {
+        // NEW Intelligent Layer
+      await runRealtimeIntelligence(new Date());
 
-    const year = yesterday.getFullYear();
-    const month = String(yesterday.getMonth() + 1).padStart(2, "0");
-    const day = String(yesterday.getDate()).padStart(2, "0");
+        console.log("✅ Realtime Cycle Completed");
+      } catch (err) {
+        console.error("❌ Realtime Cron Error:", err);
+      }
+    },
+    { timezone: "Asia/Kolkata" }
+  );
 
-    const dateStr = `${year}-${month}-${day}`;
-
-    console.log(`[${new Date().toISOString()}] Running daily summary for ${dateStr}`);
-    
-    await dailySummaryJob(dateStr);
-  } catch (err) {
-    console.error("Error running daily summary job:", err);
-  }
+  cron.schedule("30 12 5 3 *", async () => {
+  console.log("⏰ Running manual daily forecast seeding job...");
+  await runForecastSeeding(new Date("2026-03-05"));
 });
+  /* =========================
+     DAILY PIPELINE – 02:32 AM
+  ========================== */
+  // cron.schedule(
+  //   "32 2 * * *",
+  //   async () => {
+  //     try {
+  //       const yesterday = new Date();
+  //       yesterday.setDate(yesterday.getDate() - 1);
 
-  logger.info("Cron jobs initialized");
+  //       const year = yesterday.getFullYear();
+  //       const month = String(yesterday.getMonth() + 1).padStart(2, "0");
+  //       const day = String(yesterday.getDate()).padStart(2, "0");
+
+  //       const dateStr = `${year}-${month}-${day}`;
+
+  //       console.log(`🌙 Running daily summary for ${dateStr}`);
+
+  //       await dailySummaryJob(dateStr);
+
+  //       // NEW Intelligence Layer
+  //       await runDailyIntelligence(yesterday);
+
+  //       console.log("🌟 Daily Intelligence Completed");
+  //     } catch (err) {
+  //       console.error("❌ Daily Cron Error:", err);
+  //     }
+  //   },
+  //   { timezone: "Asia/Kolkata" }
+  // );
+
+  logger.info("🧠 Cron Jobs Initialized");
 };
 
 startServer();
