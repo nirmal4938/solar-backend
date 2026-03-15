@@ -6,23 +6,74 @@ import { logger } from "./utils/logger.js";
 
 const app = express();
 
-// Core Middlewares
-app.use(cors());
+/* =========================
+   CORS CONFIGURATION
+========================= */
+
+const allowedOrigins = [
+  "http://localhost:5173",
+  "https://solar-monitoring-frontend.vercel.app",
+];
+
+// allow all vercel preview deployments
+const allowedRegex = /\.vercel\.app$/;
+
+app.use(
+  cors({
+    origin: function (origin, callback) {
+      // allow requests like Postman (no origin)
+      if (!origin) return callback(null, true);
+
+      if (allowedOrigins.includes(origin) || allowedRegex.test(origin)) {
+        return callback(null, true);
+      }
+
+      return callback(new Error("CORS not allowed for this origin"));
+    },
+    credentials: true,
+  }),
+);
+
+/* =========================
+   CORE MIDDLEWARES
+========================= */
+
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
 app.use(morgan("dev"));
 
-// Health Check
+/* =========================
+   HEALTH CHECK
+========================= */
+
 app.get("/health", (req, res) => {
-  res.json({ status: "OK", service: "Solar SCADA-lite API" });
+  res.json({
+    status: "OK",
+    service: "Solar SCADA-lite API",
+  });
 });
 
-// API Routes
+/* =========================
+   API ROUTES
+========================= */
+
 app.use("/api", routes);
 
-// Global Error Handler
+/* =========================
+   GLOBAL ERROR HANDLER
+========================= */
+
 app.use((err, req, res, next) => {
-  logger.error("Unhandled Error", { message: err.message });
-  res.status(500).json({ error: "Internal Server Error" });
+  logger.error("Unhandled Error", {
+    message: err.message,
+    stack: err.stack,
+  });
+
+  res.status(500).json({
+    success: false,
+    error: "Internal Server Error",
+  });
 });
 
 export default app;
